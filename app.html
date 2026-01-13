@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>66-Day Life Reset — Unified Habit Engine</title>
+  <meta name="description" content="A logically sound, single-file 66-day habit engine with daily verdicts, streaks, and accountability prompts." />
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#111827;
+      --panel2:#0f172a;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --accent:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --ring:rgba(96,165,250,.35);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+      --radius2: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(96,165,250,.12), transparent 60%),
+                  radial-gradient(900px 700px at 100% 20%, rgba(34,197,94,.10), transparent 55%),
+                  radial-gradient(900px 700px at 0% 100%, rgba(245,158,11,.08), transparent 50%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.35;
+    }
+    a{ color:var(--accent); text-decoration:none; }
+    a:hover{ text-decoration:underline; }
+    .wrap{ max-width:1100px; margin:0 auto; padding:28px 18px 60px; }
+    header{
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between;
+      margin-bottom:16px;
+    }
+    .brand h1{
+      margin:0; font-size:20px; letter-spacing:.2px;
+    }
+    .brand p{ margin:6px 0 0; color:var(--muted); font-size:13px; max-width:760px; }
+    .top-actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    button{
+      border:1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,.18);
+      transition: transform .05s ease, border-color .15s ease, background .15s ease;
+      font-weight:600;
+      font-size:13px;
+    }
+    button:hover{ border-color: rgba(96,165,250,.40); }
+    button:active{ transform: translateY(1px); }
+    button.primary{
+      border-color: rgba(96,165,250,.55);
+      background: linear-gradient(180deg, rgba(96,165,250,.22), rgba(96,165,250,.10));
+      box-shadow: 0 10px 18px rgba(96,165,250,.10);
+    }
+    button.danger{
+      border-color: rgba(239,68,68,.55);
+      background: linear-gradient(180deg, rgba(239,68,68,.22), rgba(239,68,68,.10));
+    }
+    button.ghost{
+      background: transparent;
+      box-shadow:none;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      margin-top:14px;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: 1fr; }
+      .top-actions{ justify-content:flex-start; }
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.09);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 14px 10px;
+      border-bottom:1px solid rgba(255,255,255,.07);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .card .hd h2{ margin:0; font-size:14px; letter-spacing:.2px; }
+    .card .hd .sub{ color:var(--muted); font-size:12px; }
+    .card .bd{ padding:14px; }
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 980px){ .kpis{ grid-template-columns: repeat(2, 1fr);} }
+    .kpi{
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(17,24,39,.35);
+      border-radius: var(--radius2);
+      padding:12px;
+    }
+    .kpi .label{ color:var(--muted); font-size:11px; }
+    .kpi .value{ margin-top:6px; font-size:18px; font-weight:800; letter-spacing:.2px; }
+    .kpi .value small{ font-size:12px; color:var(--muted); font-weight:700; }
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(15,23,42,.45);
+      font-size:12px; color:var(--muted);
+      white-space:nowrap;
+    }
+    .pill.good{ color: rgba(34,197,94,.95); border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.08); }
+    .pill.bad{ color: rgba(239,68,68,.95); border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.08); }
+    .pill.warn{ color: rgba(245,158,11,.95); border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.08); }
+    .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .muted{ color:var(--muted); }
+    .hr{ height:1px; background:rgba(255,255,255,.07); margin:14px 0; }
+    .form{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 740px){ .form{ grid-template-columns: 1fr; } }
+    .field{
+      border:1px solid rgba(255,255,255,.09);
+      background: rgba(15,23,42,.30);
+      border-radius: var(--radius2);
+      padding:12px;
+    }
+    .field h3{ margin:0 0 8px; font-size:13px; }
+    .field p{ margin:0 0 10px; color:var(--muted); font-size:12px; }
+    .toggle{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      padding:10px 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(17,24,39,.35);
+    }
+    .toggle .left{ display:flex; flex-direction:column; gap:2px; }
+    .toggle .title{ font-size:13px; font-weight:800; }
+    .toggle .hint{ font-size:11px; color:var(--muted); }
+    .switch{
+      width:52px; height:30px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.35);
+      position:relative;
+      cursor:pointer;
+      flex: 0 0 auto;
+    }
+    .switch::after{
+      content:"";
+      width:24px; height:24px; border-radius:999px;
+      background: rgba(255,255,255,.82);
+      position:absolute; top:50%; left:3px;
+      transform: translateY(-50%);
+      transition: left .15s ease, background .15s ease;
+      box-shadow: 0 10px 18px rgba(0,0,0,.30);
+    }
+    .switch.on{
+      border-color: rgba(34,197,94,.55);
+      background: rgba(34,197,94,.18);
+    }
+    .switch.on::after{ left:25px; background: rgba(34,197,94,.95); }
+    input[type="text"], textarea, input[type="number"], input[type="date"]{
+      width:100%;
+      padding:10px 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(11,15,23,.55);
+      color: var(--text);
+      outline:none;
+      box-shadow: 0 0 0 0 rgba(96,165,250,0);
+      transition: box-shadow .15s ease, border-color .15s ease;
+      font-size:13px;
+    }
+    textarea{ min-height:92px; resize:vertical; }
+    input:focus, textarea:focus{
+      border-color: rgba(96,165,250,.55);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+    .actions{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+      margin-top:12px;
+    }
+    .small{ font-size:12px; color:var(--muted); }
+    .log{
+      border:1px solid rgba(255,255,255,.09);
+      background: rgba(15,23,42,.25);
+      border-radius: var(--radius2);
+      overflow:hidden;
+    }
+    .log table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+    }
+    .log th, .log td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.07);
+      vertical-align:top;
+    }
+    .log th{ text-align:left; color:var(--muted); font-weight:800; background: rgba(0,0,0,.18); }
+    .log tr:last-child td{ border-bottom:none; }
+    .tag{
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:4px 8px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      font-size:11px; font-weight:800;
+    }
+    .tag.good{ color: rgba(34,197,94,.95); border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.08); }
+    .tag.bad{ color: rgba(239,68,68,.95); border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.08); }
+    .tag.warn{ color: rgba(245,158,11,.95); border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.08); }
+    .footer-note{ margin-top:14px; color:var(--muted); font-size:12px; }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.62);
+      display:none;
+      align-items:center; justify-content:center;
+      padding:18px;
+      z-index:50;
+    }
+    .modal{
+      max-width:680px; width:100%;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(17,24,39,.95), rgba(15,23,42,.92));
+      box-shadow: 0 20px 60px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .modal .mhd{
+      padding:14px 14px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .modal .mhd .ttl{ font-size:14px; font-weight:900; letter-spacing:.2px; }
+    .modal .mbd{ padding:14px; }
+    .modal .mbd p{ margin:0 0 10px; color: var(--text); }
+    .modal .mbd .muted{ color:var(--muted); }
+    .modal .mft{
+      padding:12px 14px;
+      border-top:1px solid rgba(255,255,255,.08);
+      display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+    }
+
+    .mono{ font-family: var(--mono); }
+    .progress{
+      height:10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.08);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .progress > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(96,165,250,.85), rgba(34,197,94,.85));
+      transition: width .25s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>66-Day Life Reset — Unified Habit Engine</h1>
+        <p>
+          Single-file tracker. Daily verdicts. Streak integrity. No negotiation with weakness.
+          Data stays on your device (localStorage).
+        </p>
+      </div>
+      <div class="top-actions">
+        <button class="ghost" id="btnSurprise">Surprise Me</button>
+        <button id="btnExport">Export JSON</button>
+        <button id="btnImport">Import JSON</button>
+        <button class="danger" id="btnHardReset">Hard Reset</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="hd">
+        <div>
+          <h2>Cycle Status</h2>
+          <div class="sub" id="cycleSub">Not started</div>
+        </div>
+        <div class="row">
+          <span class="pill" id="pillToday">Today</span>
+          <span class="pill" id="pillVerdict">No check-in</span>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Day</div>
+            <div class="value" id="kpiDay">— <small>/ 66</small></div>
+          </div>
+          <div class="kpi">
+            <div class="label">Current Streak</div>
+            <div class="value" id="kpiStreak">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Pass Rate</div>
+            <div class="value" id="kpiPassRate">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Fails</div>
+            <div class="value" id="kpiFails">—</div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row" style="justify-content:space-between; gap:12px;">
+          <div style="min-width:240px; flex: 1 1 420px;">
+            <div class="small">Progress to Day 66</div>
+            <div class="progress" aria-label="Cycle progress"><div id="progBar"></div></div>
+          </div>
+          <div class="row" style="gap:10px;">
+            <button class="primary" id="btnStartCycle">Start / Restart Cycle</button>
+            <button id="btnBackfill">Backfill a Day</button>
+          </div>
+        </div>
+
+        <div class="footer-note" id="motd"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card" aria-label="Daily Check-in">
+        <div class="hd">
+          <div>
+            <h2>Daily Check-in</h2>
+            <div class="sub">All five pillars must pass for a ✅ day.</div>
+          </div>
+          <div class="row">
+            <span class="pill" id="pillAutoDay">Day —</span>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="form">
+            <div class="field">
+              <h3>1) Focus Block</h3>
+              <p>Minimum 90 minutes of deep work: studying, coding, or business execution.</p>
+              <div class="toggle" data-key="focus_ok">
+                <div class="left">
+                  <div class="title">Completed</div>
+                  <div class="hint">≥ 90 minutes, no multitasking</div>
+                </div>
+                <div class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+              <div style="margin-top:10px;">
+                <input id="focus_minutes" type="number" min="0" step="5" placeholder="Minutes completed (e.g., 95)" />
+              </div>
+            </div>
+
+            <div class="field">
+              <h3>2) Physical Discipline</h3>
+              <p>Lift day counts. Otherwise ≥ 25–30 min cardio or walk. No zero-movement days.</p>
+              <div class="toggle" data-key="physical_ok">
+                <div class="left">
+                  <div class="title">Completed</div>
+                  <div class="hint">Lift or cardio/walk done</div>
+                </div>
+                <div class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+              <div style="margin-top:10px;">
+                <input id="physical_detail" type="text" placeholder="What did you do? (e.g., Legs + 20min walk)" />
+              </div>
+            </div>
+
+            <div class="field">
+              <h3>3) Avoidance Kill Switch</h3>
+              <p>One uncomfortable task completed. This is non-negotiable.</p>
+              <div class="toggle" data-key="avoidance_ok">
+                <div class="left">
+                  <div class="title">Completed</div>
+                  <div class="hint">The thing you were dodging</div>
+                </div>
+                <div class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+              <div style="margin-top:10px;">
+                <input id="avoidance_task" type="text" placeholder="What did you complete? (required)" />
+              </div>
+            </div>
+
+            <div class="field">
+              <h3>4) Sleep Discipline</h3>
+              <p>Up by your ceiling time (default: 8:30). Fix sleep at night, not in the morning.</p>
+              <div class="toggle" data-key="sleep_ok">
+                <div class="left">
+                  <div class="title">Held the line</div>
+                  <div class="hint">No sleeping past the ceiling</div>
+                </div>
+                <div class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+              <div style="margin-top:10px;">
+                <input id="wake_time" type="text" placeholder="Wake time (e.g., 7:58am)" />
+              </div>
+            </div>
+
+            <div class="field">
+              <h3>5) Nutrition Control</h3>
+              <p>Binary baseline: no binge, no late-night junk spiral, protein present in ≥ 2 meals.</p>
+              <div class="toggle" data-key="nutrition_ok">
+                <div class="left">
+                  <div class="title">Stayed in control</div>
+                  <div class="hint">Baseline met</div>
+                </div>
+                <div class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+              <div style="margin-top:10px;">
+                <input id="nutrition_detail" type="text" placeholder="Quick note (e.g., protein 2 meals, no junk)" />
+              </div>
+            </div>
+
+            <div class="field">
+              <h3>Identity Log</h3>
+              <p>Short. Honest. This is where you close the loop.</p>
+              <textarea id="identity_log" placeholder="Did you act like who you claim to be today? Where did you hesitate? What did you execute cleanly?"></textarea>
+            </div>
+          </div>
+
+          <div class="actions">
+            <div class="small" id="saveHint">Your check-in saves locally. Mark it once per day.</div>
+            <button id="btnSaveDraft">Save Draft</button>
+            <button class="primary" id="btnFinalize">Finalize Today</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card" aria-label="History">
+        <div class="hd">
+          <div>
+            <h2>History</h2>
+            <div class="sub">Audit trail. You do not rewrite reality.</div>
+          </div>
+          <div class="row">
+            <span class="pill" id="pillWeakest">Weakest: —</span>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="log" aria-label="Log table">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:90px;">Day</th>
+                  <th style="width:90px;">Date</th>
+                  <th style="width:90px;">Verdict</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr><td colspan="4" class="muted">No entries yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="field">
+            <h3>Settings</h3>
+            <p>These are guardrails. Keep them stable.</p>
+            <label class="small" for="wakeCeiling">Wake ceiling time</label>
+            <input id="wakeCeiling" type="text" placeholder="Default: 8:30am" />
+            <div style="height:10px;"></div>
+            <label class="small" for="cycleStart">Cycle start date</label>
+            <input id="cycleStart" type="date" />
+            <div class="actions" style="justify-content:flex-start;">
+              <button id="btnSaveSettings">Save Settings</button>
+            </div>
+            <div class="small">Tip: If you travel or shift schedule, change the ceiling intentionally—not impulsively.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <div class="mhd">
+        <div class="ttl" id="modalTitle">Accountability</div>
+        <button class="ghost" id="modalClose" aria-label="Close">Close</button>
+      </div>
+      <div class="mbd">
+        <p class="mono" style="font-size:15px; font-weight:900;" id="modalHeadline"></p>
+        <p id="modalBody"></p>
+        <p class="muted small" id="modalSub"></p>
+      </div>
+      <div class="mft">
+        <button id="modalPrimary" class="primary">Understood</button>
+        <button id="modalSecondary">Fix It Now</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="application/json" style="display:none" />
+
+  <script>
+    "use strict";
+
+    /******************************************************************
+     * STORAGE
+     ******************************************************************/
+    const STORAGE_KEY = "lifeReset66_v1";
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return sanitizeState(parsed);
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function defaultState(){
+      return {
+        settings: {
+          wakeCeiling: "8:30am",
+          cycleStartDate: "", // YYYY-MM-DD
+        },
+        cycle: {
+          startDate: "", // YYYY-MM-DD
+          entries: {} // key: YYYY-MM-DD -> entry
+        },
+        ui: {
+          draft: null
+        }
+      };
+    }
+
+    function sanitizeState(s){
+      const d = defaultState();
+      const out = {
+        settings: {
+          wakeCeiling: (s?.settings?.wakeCeiling ?? d.settings.wakeCeiling),
+          cycleStartDate: (s?.settings?.cycleStartDate ?? d.settings.cycleStartDate),
+        },
+        cycle: {
+          startDate: (s?.cycle?.startDate ?? d.cycle.startDate),
+          entries: (typeof s?.cycle?.entries === "object" && s.cycle.entries) ? s.cycle.entries : {}
+        },
+        ui: { draft: s?.ui?.draft ?? null }
+      };
+      return out;
+    }
+
+    /******************************************************************
+     * UTILITIES
+     ******************************************************************/
+    const pad2 = (n)=> String(n).padStart(2,"0");
+
+    function todayISO(){
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = pad2(now.getMonth()+1);
+      const d = pad2(now.getDate());
+      return `${y}-${m}-${d}`;
+    }
+
+    function isoToNice(iso){
+      if(!iso) return "—";
+      const [y,m,d] = iso.split("-").map(Number);
+      const dt = new Date(y, m-1, d);
+      return dt.toLocaleDateString(undefined, { month:"short", day:"2-digit" });
+    }
+
+    function daysBetween(aISO, bISO){
+      // a -> b (integer day diff)
+      const [ay,am,ad] = aISO.split("-").map(Number);
+      const [by,bm,bd] = bISO.split("-").map(Number);
+      const a = new Date(ay, am-1, ad);
+      const b = new Date(by, bm-1, bd);
+      const ms = b.getTime() - a.getTime();
+      return Math.floor(ms / (24*60*60*1000));
+    }
+
+    function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+
+    function computeDayNumber(cycleStartISO, dateISO){
+      if(!cycleStartISO) return null;
+      const diff = daysBetween(cycleStartISO, dateISO);
+      return diff >= 0 ? (diff + 1) : null;
+    }
+
+    function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+    function escapeHtml(str){
+      return String(str ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    /******************************************************************
+     * MESSAGES (OFF-GUARD MOTIVATION)
+     ******************************************************************/
+    const surpriseMessages = [
+      { h: "Are you regular? Because you're acting like it.", b: "You already know the difference: regular negotiates. You execute. Fix the miss and close the day clean.", s: "Reminder: the system does not care how you feel—only what you did." },
+      { h: "Your future self is watching today’s decisions.", b: "Do not hand him excuses. Hand him proof.", s: "Small actions, repeated, become identity." },
+      { h: "Stop looking for the mood. Start the motion.", b: "Momentum is built, not found.", s: "Do the next 10 minutes. Then another 10." },
+      { h: "If it’s uncomfortable, it’s probably the point.", b: "The avoidance task is the lock. Turn the key.", s: "Execution beats intention every time." },
+      { h: "You don’t need more time. You need less negotiation.", b: "Pick one task. Finish it. Then earn the rest of your day.", s: "Discipline is a skill—train it daily." },
+      { h: "Today is either a vote for your identity—or against it.", b: "You decide which one gets reinforced.", s: "Consistency is louder than talent." },
+      { h: "If you broke the rule, don’t lie to yourself.", b: "Log the failure. Learn the trigger. Continue with precision.", s: "Honesty is the first upgrade." }
+    ];
+
+    function pickSurprise(){
+      const i = Math.floor(Math.random() * surpriseMessages.length);
+      return surpriseMessages[i];
+    }
+
+    const motdMessages = [
+      "No motivation required. Non-negotiable behavior creates the identity.",
+      "Your day is not a feeling. It's a verdict.",
+      "Execute first. Reflect after.",
+      "One avoided task per day. That is the real training.",
+      "Streaks are not for ego. They are for proof."
+    ];
+
+    function pickMotd(){
+      return motdMessages[Math.floor(Math.random()*motdMessages.length)];
+    }
+
+    /******************************************************************
+     * MODAL
+     ******************************************************************/
+    const modal = {
+      backdrop: document.getElementById("modalBackdrop"),
+      title: document.getElementById("modalTitle"),
+      headline: document.getElementById("modalHeadline"),
+      body: document.getElementById("modalBody"),
+      sub: document.getElementById("modalSub"),
+      btnClose: document.getElementById("modalClose"),
+      btnPrimary: document.getElementById("modalPrimary"),
+      btnSecondary: document.getElementById("modalSecondary"),
+      open({title, headline, body, sub, primaryText, secondaryText, onPrimary, onSecondary}){
+        modal.title.textContent = title ?? "Accountability";
+        modal.headline.textContent = headline ?? "";
+        modal.body.textContent = body ?? "";
+        modal.sub.textContent = sub ?? "";
+        modal.btnPrimary.textContent = primaryText ?? "Understood";
+        modal.btnSecondary.textContent = secondaryText ?? "Fix It Now";
+
+        modal.backdrop.style.display = "flex";
+        modal.backdrop.setAttribute("aria-hidden","false");
+
+        // Handlers
+        modal.btnPrimary.onclick = () => { modal.close(); onPrimary && onPrimary(); };
+        modal.btnSecondary.onclick = () => { modal.close(); onSecondary && onSecondary(); };
+
+        // Focus
+        setTimeout(()=> modal.btnPrimary.focus(), 0);
+      },
+      close(){
+        modal.backdrop.style.display = "none";
+        modal.backdrop.setAttribute("aria-hidden","true");
+      }
+    };
+
+    modal.btnClose.addEventListener("click", ()=> modal.close());
+    modal.backdrop.addEventListener("click", (e)=>{
+      if(e.target === modal.backdrop) modal.close();
+    });
+
+    /******************************************************************
+     * APP STATE
+     ******************************************************************/
+    let state = loadState();
+
+    /******************************************************************
+     * DOM HOOKS
+     ******************************************************************/
+    const el = {
+      cycleSub: document.getElementById("cycleSub"),
+      pillToday: document.getElementById("pillToday"),
+      pillVerdict: document.getElementById("pillVerdict"),
+      pillAutoDay: document.getElementById("pillAutoDay"),
+      kpiDay: document.getElementById("kpiDay"),
+      kpiStreak: document.getElementById("kpiStreak"),
+      kpiPassRate: document.getElementById("kpiPassRate"),
+      kpiFails: document.getElementById("kpiFails"),
+      progBar: document.getElementById("progBar"),
+      logBody: document.getElementById("logBody"),
+      pillWeakest: document.getElementById("pillWeakest"),
+      motd: document.getElementById("motd"),
+
+      btnStartCycle: document.getElementById("btnStartCycle"),
+      btnFinalize: document.getElementById("btnFinalize"),
+      btnSaveDraft: document.getElementById("btnSaveDraft"),
+      btnBackfill: document.getElementById("btnBackfill"),
+      btnExport: document.getElementById("btnExport"),
+      btnImport: document.getElementById("btnImport"),
+      btnHardReset: document.getElementById("btnHardReset"),
+      btnSurprise: document.getElementById("btnSurprise"),
+
+      wakeCeiling: document.getElementById("wakeCeiling"),
+      cycleStart: document.getElementById("cycleStart"),
+      btnSaveSettings: document.getElementById("btnSaveSettings"),
+
+      focus_minutes: document.getElementById("focus_minutes"),
+      physical_detail: document.getElementById("physical_detail"),
+      avoidance_task: document.getElementById("avoidance_task"),
+      wake_time: document.getElementById("wake_time"),
+      nutrition_detail: document.getElementById("nutrition_detail"),
+      identity_log: document.getElementById("identity_log"),
+      fileInput: document.getElementById("fileInput")
+    };
+
+    const toggleEls = Array.from(document.querySelectorAll(".toggle"));
+
+    /******************************************************************
+     * TOGGLES
+     ******************************************************************/
+    function getToggleState(key){
+      const draft = getDraftForToday();
+      return Boolean(draft[key]);
+    }
+    function setToggleState(key, val){
+      const draft = getDraftForToday();
+      draft[key] = Boolean(val);
+      state.ui.draft = draft;
+      renderToggles();
+      saveDraftSilently();
+    }
+
+    function renderToggles(){
+      toggleEls.forEach(t=>{
+        const key = t.getAttribute("data-key");
+        const sw = t.querySelector(".switch");
+        const on = getToggleState(key);
+        sw.classList.toggle("on", on);
+        sw.setAttribute("aria-checked", String(on));
+      });
+    }
+
+    toggleEls.forEach(t=>{
+      const key = t.getAttribute("data-key");
+      const sw = t.querySelector(".switch");
+      const flip = ()=> setToggleState(key, !getToggleState(key));
+      sw.addEventListener("click", flip);
+      sw.addEventListener("keydown", (e)=>{
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault(); flip();
+        }
+      });
+    });
+
+    /******************************************************************
+     * DRAFT / ENTRY
+     ******************************************************************/
+    function getDraftForToday(){
+      const t = todayISO();
+      const existing = state.ui.draft;
+      if(existing && existing.date === t) return existing;
+
+      // If today already finalized, load a view draft from entry (read-only behavior is not enforced,
+      // but finalize will block duplicates).
+      const entry = state.cycle.entries[t];
+      if(entry){
+        state.ui.draft = deepClone(entry);
+        return state.ui.draft;
+      }
+
+      // New draft
+      state.ui.draft = {
+        date: t,
+        focus_ok: false,
+        physical_ok: false,
+        avoidance_ok: false,
+        sleep_ok: false,
+        nutrition_ok: false,
+        focus_minutes: "",
+        physical_detail: "",
+        avoidance_task: "",
+        wake_time: "",
+        nutrition_detail: "",
+        identity_log: "",
+        verdict: null, // "PASS" | "FAIL"
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      return state.ui.draft;
+    }
+
+    function hydrateInputsFromDraft(){
+      const d = getDraftForToday();
+      el.focus_minutes.value = d.focus_minutes ?? "";
+      el.physical_detail.value = d.physical_detail ?? "";
+      el.avoidance_task.value = d.avoidance_task ?? "";
+      el.wake_time.value = d.wake_time ?? "";
+      el.nutrition_detail.value = d.nutrition_detail ?? "";
+      el.identity_log.value = d.identity_log ?? "";
+    }
+
+    function updateDraftFromInputs(){
+      const d = getDraftForToday();
+      d.focus_minutes = el.focus_minutes.value.trim();
+      d.physical_detail = el.physical_detail.value.trim();
+      d.avoidance_task = el.avoidance_task.value.trim();
+      d.wake_time = el.wake_time.value.trim();
+      d.nutrition_detail = el.nutrition_detail.value.trim();
+      d.identity_log = el.identity_log.value.trim();
+      d.updatedAt = new Date().toISOString();
+      state.ui.draft = d;
+    }
+
+    function saveDraftSilently(){
+      updateDraftFromInputs();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    ["input","change"].forEach(evt=>{
+      el.focus_minutes.addEventListener(evt, saveDraftSilently);
+      el.physical_detail.addEventListener(evt, saveDraftSilently);
+      el.avoidance_task.addEventListener(evt, saveDraftSilently);
+      el.wake_time.addEventListener(evt, saveDraftSilently);
+      el.nutrition_detail.addEventListener(evt, saveDraftSilently);
+      el.identity_log.addEventListener(evt, saveDraftSilently);
+    });
+
+    /******************************************************************
+     * VALIDATION / VERDICT
+     ******************************************************************/
+    function computeVerdict(d){
+      const fails = [];
+
+      // Pillar toggles (hard gates)
+      if(!d.focus_ok) fails.push("Focus block not completed.");
+      if(!d.physical_ok) fails.push("Physical discipline not completed.");
+      if(!d.avoidance_ok) fails.push("Avoidance task not completed.");
+      if(!d.sleep_ok) fails.push("Sleep discipline not held.");
+      if(!d.nutrition_ok) fails.push("Nutrition control not held.");
+
+      // Required detail: avoidance task text must exist if avoidance_ok is true (and also if false, we still want it)
+      if(!d.avoidance_task || d.avoidance_task.length < 3){
+        fails.push("Avoidance task description is required (be specific).");
+      }
+
+      // If focus_ok is true, minutes should be >= 90 (we enforce logically)
+      if(d.focus_ok){
+        const mins = Number(d.focus_minutes);
+        if(!Number.isFinite(mins) || mins < 90){
+          fails.push("Focus minutes must be ≥ 90 if you claim Focus is completed.");
+        }
+      }
+
+      // If physical_ok is true, detail should exist
+      if(d.physical_ok && (!d.physical_detail || d.physical_detail.length < 3)){
+        fails.push("Physical detail is required (what did you do?).");
+      }
+
+      // If sleep_ok is true, wake time should exist (soft requirement, but enforce for auditability)
+      if(d.sleep_ok && (!d.wake_time || d.wake_time.length < 3)){
+        fails.push("Wake time is required (audit trail).");
+      }
+
+      // If nutrition_ok is true, nutrition detail should exist (soft but enforce)
+      if(d.nutrition_ok && (!d.nutrition_detail || d.nutrition_detail.length < 3)){
+        fails.push("Nutrition note is required (audit trail).");
+      }
+
+      return {
+        pass: fails.length === 0,
+        fails
+      };
+    }
+
+    function accountabilityPopup(fails){
+      const msg = pickSurprise();
+      const body = fails.length
+        ? "What broke:\n• " + fails.join("\n• ")
+        : "You attempted an action that compromises system integrity.";
+      modal.open({
+        title: "Accountability Check",
+        headline: msg.h,
+        body,
+        sub: msg.s,
+        primaryText: "I will fix it",
+        secondaryText: "Surprise me harder",
+        onPrimary: ()=>{
+          // focus on avoidance task field by default (most common miss)
+          el.avoidance_task.focus();
+        },
+        onSecondary: ()=>{
+          const extra = pickSurprise();
+          modal.open({
+            title: "No Escape",
+            headline: extra.h,
+            body: extra.b,
+            sub: extra.s,
+            primaryText: "Understood",
+            secondaryText: "Back to work",
+            onSecondary: ()=> el.focus_minutes.focus()
+          });
+        }
+      });
+    }
+
+    /******************************************************************
+     * CYCLE METRICS
+     ******************************************************************/
+    function getCycleStart(){
+      return state.cycle.startDate || state.settings.cycleStartDate || "";
+    }
+
+    function ensureCycleStartedOrPrompt(){
+      const start = getCycleStart();
+      if(start) return true;
+      const msg = pickSurprise();
+      modal.open({
+        title: "Cycle Not Started",
+        headline: "Start the cycle. No timeline means no pressure.",
+        body: "Set a cycle start date so Day 1–66 is real. Otherwise you are just logging feelings.",
+        sub: msg.s,
+        primaryText: "Start now",
+        secondaryText: "Set date manually",
+        onPrimary: ()=> startCycle(todayISO()),
+        onSecondary: ()=> {
+          // open settings focus
+          el.cycleStart.focus();
+        }
+      });
+      return false;
+    }
+
+    function computeMetrics(){
+      const start = getCycleStart();
+      const entries = state.cycle.entries;
+
+      const all = Object.values(entries)
+        .filter(e=> e && e.date && e.verdict)
+        .sort((a,b)=> a.date.localeCompare(b.date));
+
+      let passCount = 0;
+      let failCount = 0;
+
+      for(const e of all){
+        if(e.verdict === "PASS") passCount++;
+        if(e.verdict === "FAIL") failCount++;
+      }
+
+      // Current day
+      const t = todayISO();
+      const dayNum = start ? computeDayNumber(start, t) : null;
+
+      // Streak: consecutive PASS ending at latest logged date (or today if logged)
+      let streak = 0;
+      if(all.length){
+        // Build a map of date->verdict
+        const map = new Map(all.map(e=>[e.date,e.verdict]));
+        // Determine last date to evaluate streak from: today if it has verdict, else latest entry date
+        const lastDate = map.has(t) ? t : all[all.length-1].date;
+        // Walk backwards day-by-day
+        let cursor = lastDate;
+        while(true){
+          if(map.get(cursor) === "PASS") streak++;
+          else break;
+          // subtract one day
+          const [y,m,d] = cursor.split("-").map(Number);
+          const dt = new Date(y, m-1, d);
+          dt.setDate(dt.getDate()-1);
+          cursor = `${dt.getFullYear()}-${pad2(dt.getMonth()+1)}-${pad2(dt.getDate())}`;
+        }
+      }
+
+      const total = passCount + failCount;
+      const passRate = total ? (passCount/total) : null;
+
+      // Weakest pillar: count failures per pillar
+      const pillarFails = { focus_ok:0, physical_ok:0, avoidance_ok:0, sleep_ok:0, nutrition_ok:0 };
+      for(const e of all){
+        // Only consider FAIL days for pillar weakness
+        if(e.verdict !== "FAIL") continue;
+        for(const k of Object.keys(pillarFails)){
+          if(e[k] === false) pillarFails[k]++;
+        }
+        // Also consider data integrity misses (e.g., missing avoidance_task even if toggle true)
+        // (Handled via validation, but keep it simple.)
+      }
+      const pillarNames = {
+        focus_ok: "Focus",
+        physical_ok: "Physical",
+        avoidance_ok: "Avoidance",
+        sleep_ok: "Sleep",
+        nutrition_ok: "Nutrition"
+      };
+      let weakest = "—";
+      let weakestCount = 0;
+      for(const [k,v] of Object.entries(pillarFails)){
+        if(v > weakestCount){
+          weakestCount = v;
+          weakest = pillarNames[k];
+        }
+      }
+
+      return { start, dayNum, passCount, failCount, passRate, streak, all, weakest };
+    }
+
+    /******************************************************************
+     * ACTIONS
+     ******************************************************************/
+    function startCycle(startISO){
+      state.cycle.startDate = startISO;
+      state.settings.cycleStartDate = startISO;
+      saveState();
+
+      const msg = pickSurprise();
+      modal.open({
+        title: "Cycle Started",
+        headline: "Day 1 is real now.",
+        body: "Your only job is to stack honest days. The system will do the rest.",
+        sub: msg.s,
+        primaryText: "Understood",
+        secondaryText: "Surprise me",
+        onSecondary: ()=> showSurprise()
+      });
+    }
+
+    function finalizeToday(){
+      if(!ensureCycleStartedOrPrompt()) return;
+
+      const t = todayISO();
+      if(state.cycle.entries[t]?.verdict){
+        modal.open({
+          title: "Already Finalized",
+          headline: "You already logged a verdict for today.",
+          body: "If you truly need to correct a mistake, use Backfill and document why. Do not casually rewrite your day.",
+          sub: "Integrity first.",
+          primaryText: "Understood",
+          secondaryText: "Backfill",
+          onSecondary: ()=> backfillPrompt()
+        });
+        return;
+      }
+
+      updateDraftFromInputs();
+      const d = getDraftForToday();
+      const { pass, fails } = computeVerdict(d);
+
+      if(!pass){
+        accountabilityPopup(fails);
+        return;
+      }
+
+      // Save as PASS
+      d.verdict = "PASS";
+      state.cycle.entries[t] = deepClone(d);
+      state.ui.draft = null;
+      saveState();
+
+      const m = computeMetrics();
+      const msg = pickSurprise();
+      const milestone = (m.passCount === 1) ? "First proof logged." :
+                        (m.streak === 7) ? "A week of integrity." :
+                        (m.streak === 14) ? "Two weeks. You're building gravity." :
+                        (m.streak === 30) ? "Thirty days. This is no longer a phase." :
+                        (m.dayNum === 66) ? "Day 66. You did it. Now maintain." :
+                        "Day sealed. Keep going.";
+
+      modal.open({
+        title: "✅ Day Passed",
+        headline: milestone,
+        body: msg.b,
+        sub: "Do not get emotional. Get consistent.",
+        primaryText: "Next day",
+        secondaryText: "Surprise me",
+        onSecondary: ()=> showSurprise()
+      });
+    }
+
+    function saveDraft(){
+      updateDraftFromInputs();
+      const msg = pickSurprise();
+      modal.open({
+        title: "Draft Saved",
+        headline: "Good. But drafts don't build identity.",
+        body: "Finalize when it's true. Otherwise you are just typing.",
+        sub: msg.s,
+        primaryText: "Understood",
+        secondaryText: "Surprise me",
+        onSecondary: ()=> showSurprise()
+      });
+      saveState();
+    }
+
+    function backfillPrompt(){
+      if(!ensureCycleStartedOrPrompt()) return;
+
+      modal.open({
+        title: "Backfill",
+        headline: "Backfill is allowed—lying is not.",
+        body: "Choose a past date in this cycle and log it honestly. If you failed, mark FAIL and write why.",
+        sub: "Backfill is for accuracy, not ego.",
+        primaryText: "Backfill now",
+        secondaryText: "Cancel",
+        onPrimary: ()=> {
+          const start = getCycleStart();
+          const t = todayISO();
+          const min = start || "";
+          const promptDate = window.prompt(`Enter date to backfill (YYYY-MM-DD). Cycle start: ${min || "not set"}  Today: ${t}`);
+          if(!promptDate) return;
+
+          if(start){
+            const dn = computeDayNumber(start, promptDate);
+            if(dn === null || dn < 1 || dn > 66){
+              accountabilityPopup([`Date ${promptDate} is outside the active 66-day window.`]);
+              return;
+            }
+          }
+
+          // If already logged, block casual overwrite
+          if(state.cycle.entries[promptDate]?.verdict){
+            accountabilityPopup([`Date ${promptDate} already has a verdict. You cannot overwrite it casually.`]);
+            return;
+          }
+
+          // Create a temporary backfill flow via prompts (simple, but sound)
+          const verdict = window.prompt("Verdict for that day? Type PASS or FAIL").toUpperCase().trim();
+          if(!["PASS","FAIL"].includes(verdict)){
+            accountabilityPopup(["Invalid verdict. Use PASS or FAIL."]);
+            return;
+          }
+
+          const notes = window.prompt("Short notes: what happened? (Required)")?.trim() || "";
+          if(notes.length < 3){
+            accountabilityPopup(["Notes are required for backfill."]);
+            return;
+          }
+
+          // Minimal record for backfill (still keeps structure)
+          const entry = {
+            date: promptDate,
+            focus_ok: verdict === "PASS",
+            physical_ok: verdict === "PASS",
+            avoidance_ok: verdict === "PASS",
+            sleep_ok: verdict === "PASS",
+            nutrition_ok: verdict === "PASS",
+            focus_minutes: "",
+            physical_detail: "",
+            avoidance_task: notes, // store in avoidance_task so it's always visible
+            wake_time: "",
+            nutrition_detail: "",
+            identity_log: notes,
+            verdict,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+
+          state.cycle.entries[promptDate] = entry;
+          saveState();
+
+          const msg = pickSurprise();
+          modal.open({
+            title: "Backfill Logged",
+            headline: verdict === "PASS" ? "Proof recorded." : "Failure recorded. Good.",
+            body: verdict === "PASS" ? msg.b : "A failure logged honestly is stronger than a fake streak.",
+            sub: "Now continue with precision.",
+            primaryText: "Understood",
+            secondaryText: "Surprise me",
+            onSecondary: ()=> showSurprise()
+          });
+        }
+      });
+    }
+
+    function showSurprise(){
+      const msg = pickSurprise();
+      modal.open({
+        title: "Wake Up",
+        headline: msg.h,
+        body: msg.b,
+        sub: msg.s,
+        primaryText: "Understood",
+        secondaryText: "Again",
+        onSecondary: ()=> showSurprise()
+      });
+    }
+
+    function exportJSON(){
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], { type:"application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `life-reset-66-export-${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSONFlow(){
+      el.fileInput.value = "";
+      el.fileInput.click();
+    }
+
+    el.fileInput.addEventListener("change", async (e)=>{
+      const file = e.target.files?.[0];
+      if(!file) return;
+
+      try{
+        const text = await file.text();
+        const obj = JSON.parse(text);
+        state = sanitizeState(obj);
+        saveState();
+        modal.open({
+          title: "Imported",
+          headline: "Data loaded.",
+          body: "You just restored your audit trail. Keep it clean.",
+          sub: "Integrity stays non-negotiable.",
+          primaryText: "Understood",
+          secondaryText: "Surprise me",
+          onSecondary: ()=> showSurprise()
+        });
+      } catch {
+        accountabilityPopup(["Import failed. The file is not valid JSON for this app."]);
+      }
+    });
+
+    function hardReset(){
+      modal.open({
+        title: "Hard Reset",
+        headline: "This deletes everything.",
+        body: "If you do this to escape accountability, that is regular behavior. If you do this intentionally to start a new cycle, document why.",
+        sub: "Be honest about the reason.",
+        primaryText: "Delete everything",
+        secondaryText: "Cancel",
+        onPrimary: ()=>{
+          localStorage.removeItem(STORAGE_KEY);
+          state = defaultState();
+          render();
+          showSurprise();
+        }
+      });
+    }
+
+    /******************************************************************
+     * RENDER
+     ******************************************************************/
+    function render(){
+      // Ensure draft exists for today
+      getDraftForToday();
+      renderToggles();
+      hydrateInputsFromDraft();
+
+      // Settings inputs
+      el.wakeCeiling.value = state.settings.wakeCeiling ?? "8:30am";
+      el.cycleStart.value = state.settings.cycleStartDate || state.cycle.startDate || "";
+
+      // MOTD
+      el.motd.textContent = pickMotd();
+
+      // Status
+      const m = computeMetrics();
+      const t = todayISO();
+      const start = m.start;
+
+      el.pillToday.textContent = `Today: ${isoToNice(t)}`;
+      if(start){
+        el.cycleSub.textContent = `Cycle started: ${isoToNice(start)} • Wake ceiling: ${state.settings.wakeCeiling || "8:30am"}`;
+      } else {
+        el.cycleSub.textContent = `No cycle started • Wake ceiling: ${state.settings.wakeCeiling || "8:30am"}`;
+      }
+
+      // Day number
+      const dayText = m.dayNum ? `${m.dayNum}` : "—";
+      el.kpiDay.innerHTML = `${escapeHtml(dayText)} <small>/ 66</small>`;
+      el.pillAutoDay.textContent = `Day ${m.dayNum ?? "—"}`;
+
+      // Verdict today
+      const todayEntry = state.cycle.entries[t];
+      if(todayEntry?.verdict === "PASS"){
+        el.pillVerdict.textContent = "✅ PASS";
+        el.pillVerdict.className = "pill good";
+      } else if(todayEntry?.verdict === "FAIL"){
+        el.pillVerdict.textContent = "❌ FAIL";
+        el.pillVerdict.className = "pill bad";
+      } else {
+        el.pillVerdict.textContent = "No check-in";
+        el.pillVerdict.className = "pill warn";
+      }
+
+      // KPIs
+      el.kpiStreak.textContent = m.streak ?? "—";
+      el.kpiFails.textContent = String(m.failCount ?? 0);
+      el.kpiPassRate.textContent = m.passRate === null ? "—" : `${Math.round(m.passRate * 100)}%`;
+
+      // Progress bar
+      const pct = m.dayNum ? clamp((m.dayNum/66)*100, 0, 100) : 0;
+      el.progBar.style.width = `${pct}%`;
+
+      // Weakest
+      el.pillWeakest.textContent = `Weakest: ${m.weakest}`;
+      el.pillWeakest.className = m.weakest === "—" ? "pill" : "pill warn";
+
+      // Log table: show up to last 14 entries
+      const rows = m.all.slice(-14).reverse();
+      if(!rows.length){
+        el.logBody.innerHTML = `<tr><td colspan="4" class="muted">No entries yet.</td></tr>`;
+      } else {
+        el.logBody.innerHTML = rows.map(e=>{
+          const verdictTag = e.verdict === "PASS"
+            ? `<span class="tag good">PASS</span>`
+            : `<span class="tag bad">FAIL</span>`;
+
+          const dn = start ? computeDayNumber(start, e.date) : null;
+          const dayCell = dn ? `Day ${dn}` : "—";
+
+          // Notes prioritize avoidance_task + identity_log snippet
+          const note = (e.avoidance_task || e.identity_log || "").trim();
+          const snippet = note.length > 120 ? note.slice(0,117) + "..." : note;
+
+          return `
+            <tr>
+              <td class="mono">${escapeHtml(dayCell)}</td>
+              <td class="mono">${escapeHtml(isoToNice(e.date))}</td>
+              <td>${verdictTag}</td>
+              <td class="muted">${escapeHtml(snippet || "—")}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    /******************************************************************
+     * EVENT WIRING
+     ******************************************************************/
+    el.btnStartCycle.addEventListener("click", ()=>{
+      const d = el.cycleStart.value || todayISO();
+      startCycle(d);
+    });
+
+    el.btnFinalize.addEventListener("click", finalizeToday);
+    el.btnSaveDraft.addEventListener("click", saveDraft);
+    el.btnBackfill.addEventListener("click", backfillPrompt);
+
+    el.btnSaveSettings.addEventListener("click", ()=>{
+      const ceiling = el.wakeCeiling.value.trim() || "8:30am";
+      const start = el.cycleStart.value.trim();
+
+      state.settings.wakeCeiling = ceiling;
+      if(start){
+        state.settings.cycleStartDate = start;
+        state.cycle.startDate = start;
+      }
+
+      saveState();
+      modal.open({
+        title: "Settings Saved",
+        headline: "Guardrails updated.",
+        body: "Do not move the goalposts to protect your ego. Move them only with intent.",
+        sub: "Now execute.",
+        primaryText: "Understood",
+        secondaryText: "Surprise me",
+        onSecondary: ()=> showSurprise()
+      });
+    });
+
+    el.btnExport.addEventListener("click", exportJSON);
+    el.btnImport.addEventListener("click", importJSONFlow);
+    el.btnHardReset.addEventListener("click", hardReset);
+    el.btnSurprise.addEventListener("click", showSurprise);
+
+    // Save draft button shortcut: Ctrl/Cmd+S
+    window.addEventListener("keydown", (e)=>{
+      const isMac = navigator.platform.toUpperCase().includes("MAC");
+      if((isMac && e.metaKey && e.key.toLowerCase() === "s") || (!isMac && e.ctrlKey && e.key.toLowerCase() === "s")){
+        e.preventDefault();
+        saveDraftSilently();
+        modal.open({
+          title: "Saved",
+          headline: "Draft saved.",
+          body: "Now finish the day. Proof > notes.",
+          sub: "Finalize when true.",
+          primaryText: "Understood",
+          secondaryText: "Surprise me",
+          onSecondary: ()=> showSurprise()
+        });
+      }
+    });
+
+    /******************************************************************
+     * INIT
+     ******************************************************************/
+    render();
+
+    // On first load with no cycle, show a lightweight nudge.
+    if(!getCycleStart()){
+      const msg = pickSurprise();
+      modal.open({
+        title: "Initialize",
+        headline: "Start the 66-day cycle.",
+        body: "No cycle means no finish line. Set Day 1 now, then earn Day 66.",
+        sub: msg.s,
+        primaryText: "Start today",
+        secondaryText: "I’ll set a date",
+        onPrimary: ()=> startCycle(todayISO()),
+        onSecondary: ()=> el.cycleStart.focus()
+      });
+    }
+  </script>
+</body>
+</html>
